@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multi-API Integration Dashboard</title>
+    <style>
+        /* Modern Reset & Base Styles */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 40px 20px;
+            color: #f8fafc;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        header h1 {
+            font-size: 2rem;
+            color: #818cf8;
+            margin-bottom: 10px;
+        }
+
+        /* Dashboard Grid Layout */
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 25px;
+            width: 100%;
+            max-width: 1100px;
+        }
+
+        /* Glassmorphism Cards */
+        .card {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 20px;
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding-bottom: 15px;
+        }
+
+        .card-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+        }
+
+        /* Content Area */
+        .content-area {
+            flex-grow: 1;
+            min-height: 140px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        /* Specific Data Styles */
+        .quote-text { font-size: 1.2rem; font-style: italic; margin-bottom: 10px; }
+        .quote-author { color: #818cf8; font-weight: 500; text-align: right; }
+        
+        .weather-data { font-size: 2.5rem; font-weight: bold; text-align: center; margin-bottom: 5px; }
+        .weather-desc { color: #94a3b8; text-align: center; }
+
+        .github-profile { display: flex; align-items: center; gap: 15px; }
+        .github-avatar { width: 60px; height: 60px; border-radius: 50%; border: 2px solid #818cf8; }
+        .github-stats { margin-top: 15px; color: #cbd5e1; font-size: 0.9rem; }
+
+        /* Buttons */
+        .btn {
+            background: rgba(99, 102, 241, 0.2);
+            color: #818cf8;
+            border: 1px solid #6366f1;
+            padding: 8px 16px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn:hover { background: #6366f1; color: white; }
+        .btn:disabled { background: transparent; border-color: #475569; color: #475569; cursor: not-allowed; }
+
+        /* Loading Skeleton Animation */
+        .skeleton {
+            width: 100%;
+            height: 15px;
+            background: linear-gradient(90deg, rgba(255,255,255,0.03) 25%, rgba(255,255,255,0.08) 50%, rgba(255,255,255,0.03) 75%);
+            background-size: 200% 100%;
+            animation: loading-shimmer 1.5s infinite;
+            border-radius: 4px;
+            margin: 8px 0;
+        }
+        @keyframes loading-shimmer {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+
+        /* Error Message */
+        .error { color: #fca5a5; font-size: 0.9rem; background: rgba(248, 113, 113, 0.1); padding: 10px; border-radius: 8px; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>API Integration Dashboard</h1>
+        <p>Fetching from three distinct endpoints</p>
+    </header>
+
+    <div class="dashboard">
+        <!-- 1. Quotes API Card -->
+        <div class="card">
+            <div class="card-header">
+                <span class="card-title">Quotes API</span>
+                <button class="btn" id="btn-quote" onclick="fetchQuote()">Fetch</button>
+            </div>
+            <div class="content-area" id="content-quote">
+                <p style="color: #94a3b8; text-align: center;">Click fetch to load a quote.</p>
+            </div>
+        </div>
+
+        <!-- 2. Weather API Card -->
+        <div class="card">
+            <div class="card-header">
+                <span class="card-title">Weather API</span>
+                <button class="btn" id="btn-weather" onclick="fetchWeather()">Fetch</button>
+            </div>
+            <div class="content-area" id="content-weather">
+                <p style="color: #94a3b8; text-align: center;">Click fetch to load New York weather.</p>
+            </div>
+        </div>
+
+        <!-- 3. GitHub API Card -->
+        <div class="card">
+            <div class="card-header">
+                <span class="card-title">GitHub API</span>
+                <button class="btn" id="btn-github" onclick="fetchGitHub()">Fetch</button>
+            </div>
+            <div class="content-area" id="content-github">
+                <p style="color: #94a3b8; text-align: center;">Click fetch to load Octocat profile.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Shared UI Helper Functions
+        function setLoader(containerId, btnId) {
+            document.getElementById(btnId).disabled = true;
+            document.getElementById(containerId).innerHTML = `
+                <div class="skeleton"></div>
+                <div class="skeleton"></div>
+                <div class="skeleton" style="width: 70%"></div>
+            `;
+        }
+
+        function setError(containerId, btnId, message) {
+            document.getElementById(btnId).disabled = false;
+            document.getElementById(containerId).innerHTML = `<div class="error">Error: ${message}</div>`;
+        }
+
+        // 1. Fetch Quotes API (DummyJSON)
+        async function fetchQuote() {
+            setLoader('content-quote', 'btn-quote');
+            try {
+                const response = await fetch('https://dummyjson.com/quotes/random');
+                if (!response.ok) throw new Error("Network response was not ok");
+                const data = await response.json();
+                
+                document.getElementById('content-quote').innerHTML = `
+                    <div class="quote-text">"${data.quote}"</div>
+                    <div class="quote-author">— ${data.author}</div>
+                `;
+            } catch (error) {
+                setError('content-quote', 'btn-quote', error.message);
+            } finally {
+                document.getElementById('btn-quote').disabled = false;
+            }
+        }
+
+        // 2. Fetch Weather API (Open-Meteo for New York)
+        async function fetchWeather() {
+            setLoader('content-weather', 'btn-weather');
+            try {
+                // Coordinates for New York City
+                const response = await fetch('https://api.open-meteo.com/v1/forecast?latitude=40.7128&longitude=-74.0060&current_weather=true');
+                if (!response.ok) throw new Error("Network response was not ok");
+                const data = await response.json();
+                const weather = data.current_weather;
+                
+                document.getElementById('content-weather').innerHTML = `
+                    <div class="weather-data">${weather.temperature}°C</div>
+                    <div class="weather-desc">Wind Speed: ${weather.windspeed} km/h <br> Location: New York (Static)</div>
+                `;
+            } catch (error) {
+                setError('content-weather', 'btn-weather', error.message);
+            } finally {
+                document.getElementById('btn-weather').disabled = false;
+            }
+        }
+
+        // 3. Fetch GitHub API (GitHub Users)
+        async function fetchGitHub() {
+            setLoader('content-github', 'btn-github');
+            try {
+                const response = await fetch('https://api.github.com/users/octocat');
+                if (!response.ok) throw new Error("Network response was not ok");
+                const data = await response.json();
+                
+                document.getElementById('content-github').innerHTML = `
+                    <div class="github-profile">
+                        <img src="${data.avatar_url}" alt="Avatar" class="github-avatar">
+                        <div>
+                            <strong>${data.name || data.login}</strong><br>
+                            <span style="color: #94a3b8;">@${data.login}</span>
+                        </div>
+                    </div>
+                    <div class="github-stats">
+                        Public Repos: ${data.public_repos} <br>
+                        Followers: ${data.followers}
+                    </div>
+                `;
+            } catch (error) {
+                setError('content-github', 'btn-github', error.message);
+            } finally {
+                document.getElementById('btn-github').disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>
